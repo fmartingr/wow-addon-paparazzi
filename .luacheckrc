@@ -26,6 +26,7 @@ read_globals = {
 	"Screenshot",
 	"GetCVar",
 	"UnitName",
+	"UnitGUID",
 	"GetRealmName",
 	"UnitClass",
 	"UnitLevel",

@@ -44,11 +44,13 @@ end
 
 function Capture.BuildContext()
 	local safe = ns.Safe
+	local realm = safe(GetRealmName())
 	local context = {
 		game = ns.GetGameInfo(),
 		character = {
+			guid = ns.CharKey(),
 			name = safe(UnitName("player")),
-			realm = safe(GetRealmName()),
+			realm = realm ~= "" and realm or nil,
 			class = safe(select(2, UnitClass("player"))),
 			level = safe(UnitLevel("player")),
 		},

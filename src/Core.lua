@@ -75,12 +75,17 @@ local function onAddonLoaded()
 end
 
 frame:RegisterEvent("ADDON_LOADED")
+frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SCREENSHOT_SUCCEEDED")
 frame:RegisterEvent("SCREENSHOT_FAILED")
 frame:SetScript("OnEvent", function(_, event, ...)
 	if event == "ADDON_LOADED" then
 		if (...) == ns.name then
 			onAddonLoaded()
+		end
+	elseif event == "PLAYER_LOGIN" then
+		if PaparazziDB then
+			ns.DB.AdoptLegacy(PaparazziDB)
 		end
 	elseif not ns.capture then
 		return

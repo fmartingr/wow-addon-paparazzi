@@ -72,10 +72,25 @@ describe("world triggers", function()
 			PaparazziDB.settings.triggers.firstVisit.enabled = true
 		end
 
+		it("keeps the visits of two characters with one first name apart", function()
+			boot(true)
+			wow.fire("PLAYER_ENTERING_WORLD", false, false)
+			wow.guid = "Player-6946-00C129CC"
+			assert.is_not_nil(wow.take("ZONE_CHANGED_NEW_AREA"))
+		end)
+
+		it("records nothing without a valid GUID", function()
+			boot(true)
+			wow.guid = nil
+			assert.is_nil(wow.take("ZONE_CHANGED_NEW_AREA"))
+			assert.is_nil(wow.take("PLAYER_ENTERING_WORLD", false, false))
+			assert.is_nil(next(PaparazziDB.visited))
+		end)
+
 		it("marks the current location without a shot on PLAYER_ENTERING_WORLD", function()
 			boot(true)
 			assert.is_nil(wow.take("PLAYER_ENTERING_WORLD", false, false))
-			assert.is_true(PaparazziDB.visited["Kaelys-Ragnaros"]["z:99"])
+			assert.is_true(PaparazziDB.visited["Player-6946-0698079D"]["z:99"])
 		end)
 
 		it("shoots for a new zone and not for the same zone again", function()
@@ -94,20 +109,20 @@ describe("world triggers", function()
 			local data = wow.take("ZONE_CHANGED_NEW_AREA").events[1].data
 			assert.equal(2657, data.instanceID)
 			assert.equal("raid", data.instanceType)
-			assert.is_true(PaparazziDB.visited["Kaelys-Ragnaros"]["i:2657"])
+			assert.is_true(PaparazziDB.visited["Player-6946-0698079D"]["i:2657"])
 		end)
 
 		it("falls back to the zone name without MapUtil", function()
 			boot(false)
 			wow.fire("PLAYER_ENTERING_WORLD", false, false)
-			assert.is_true(PaparazziDB.visited["Kaelys-Ragnaros"]["n:Dornogal"])
+			assert.is_true(PaparazziDB.visited["Player-6946-0698079D"]["n:Dornogal"])
 		end)
 
 		it("falls back to the map when the parent has no map ID", function()
 			boot(true)
 			_G.MapUtil.GetMapParentInfo = function() end
 			wow.fire("PLAYER_ENTERING_WORLD", false, false)
-			assert.is_true(PaparazziDB.visited["Kaelys-Ragnaros"]["z:100"])
+			assert.is_true(PaparazziDB.visited["Player-6946-0698079D"]["z:100"])
 		end)
 
 		it("makes no shot and no mark while the map is unknown", function()

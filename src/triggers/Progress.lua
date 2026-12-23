@@ -263,7 +263,10 @@ local COPPER_PER_GOLD = 10000
 local GOLD_RECORDS = { 1, 10, 100, 1000, 10000 }
 
 local function goldRecordsTable()
-	local key = UnitName("player") .. "-" .. GetRealmName()
+	local key = ns.CharKey()
+	if not key then
+		return nil
+	end
 	PaparazziDB.records[key] = PaparazziDB.records[key] or {}
 	return PaparazziDB.records[key]
 end
@@ -295,6 +298,9 @@ Triggers.Register({
 			return nil
 		end
 		local records = goldRecordsTable()
+		if not records then
+			return nil
+		end
 		local highest = highestGoldRecord(copper)
 		if records.gold == nil then
 			records.gold = highest

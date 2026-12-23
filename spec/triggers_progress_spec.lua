@@ -444,7 +444,7 @@ describe("goldRecord", function()
 		money = gold(1)
 		local record = wow.take("PLAYER_MONEY")
 		assert.same({ gold = 1, copper = gold(1) }, record.events[1].data)
-		assert.equal(1, PaparazziDB.records["Kaelys-Ragnaros"].gold)
+		assert.equal(1, PaparazziDB.records["Player-6946-0698079D"].gold)
 	end)
 
 	it("does not shoot below 1 gold", function()
@@ -483,7 +483,7 @@ describe("goldRecord", function()
 	it("gives no shots for records passed before the first login", function()
 		money = gold(500)
 		boot()
-		assert.equal(100, PaparazziDB.records["Kaelys-Ragnaros"].gold)
+		assert.equal(100, PaparazziDB.records["Player-6946-0698079D"].gold)
 		assert.is_nil(wow.take("PLAYER_MONEY"))
 		money = gold(1000)
 		assert.equal(1000, wow.take("PLAYER_MONEY").events[1].data.gold)
@@ -508,5 +508,24 @@ describe("goldRecord", function()
 		for _, def in ipairs(ns.Triggers.Available(ns.GetFlavor())) do
 			assert.not_equal("goldRecord", def.key)
 		end
+	end)
+
+	it("keeps the records of two characters with one first name apart", function()
+		boot()
+		money = gold(10)
+		assert.is_not_nil(wow.take("PLAYER_MONEY"))
+		wow.guid = "Player-6946-00C129CC"
+		wow.fire("PLAYER_ENTERING_WORLD", false, false)
+		assert.equal(10, PaparazziDB.records["Player-6946-0698079D"].gold)
+		assert.equal(10, PaparazziDB.records["Player-6946-00C129CC"].gold)
+	end)
+
+	it("makes no shot and no record without a valid GUID", function()
+		boot()
+		PaparazziDB.records = {}
+		wow.guid = nil
+		money = gold(10)
+		assert.is_nil(wow.take("PLAYER_MONEY"))
+		assert.is_nil(next(PaparazziDB.records))
 	end)
 end)

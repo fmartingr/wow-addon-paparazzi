@@ -65,7 +65,10 @@ local function locationKey()
 end
 
 local function visitedTable()
-	local key = UnitName("player") .. "-" .. GetRealmName()
+	local key = ns.CharKey()
+	if not key then
+		return nil
+	end
 	PaparazziDB.visited[key] = PaparazziDB.visited[key] or {}
 	return PaparazziDB.visited[key]
 end
@@ -83,6 +86,9 @@ Triggers.Register({
 			return nil
 		end
 		local visited = visitedTable()
+		if not visited then
+			return nil
+		end
 		local isNew = not visited[key]
 		visited[key] = true
 		if event == "PLAYER_ENTERING_WORLD" or not isNew then

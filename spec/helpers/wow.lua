@@ -12,6 +12,7 @@ local INSTALLED = {
 	"C_EventUtils",
 	"issecretvalue",
 	"UnitName",
+	"UnitGUID",
 	"GetRealmName",
 	"UnitClass",
 	"UnitLevel",
@@ -102,6 +103,7 @@ function wow.reset(opts)
 	end
 
 	wow.clock = 0
+	wow.guid = "Player-6946-0698079D"
 	wow.wall = opts.wall or 1793560500
 	wow.cvars = { screenshotFormat = "jpeg" }
 	wow.screenshots = 0
@@ -146,6 +148,9 @@ function wow.reset(opts)
 	end
 	_G.UnitName = function()
 		return "Kaelys"
+	end
+	_G.UnitGUID = function()
+		return wow.guid
 	end
 	_G.GetRealmName = function()
 		return "Ragnaros"

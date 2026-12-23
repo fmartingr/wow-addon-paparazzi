@@ -96,3 +96,106 @@ describe("DB with corrupt saved data", function()
 		assert.equal(200, db.settings.retention)
 	end)
 end)
+
+describe("DB character key", function()
+	local ns
+
+	before_each(function()
+		wow.reset()
+		ns = wow.load_addon({ "src/Init.lua", "src/DB.lua", "src/Triggers.lua", "src/triggers/Progress.lua" })
+	end)
+
+	describe("CharKey", function()
+		it("is the player GUID and does not need the realm", function()
+			_G.GetRealmName = function()
+				return ""
+			end
+			assert.equal("Player-6946-0698079D", ns.CharKey())
+		end)
+
+		it("gives two characters with one first name two keys", function()
+			local first = ns.CharKey()
+			wow.guid = "Player-6946-00C129CC"
+			assert.not_equal(first, ns.CharKey())
+		end)
+
+		it("is nil for a nil, empty, invalid or secret GUID", function()
+			for _, bad in ipairs({ "", "Creature-0-1-2-3-4-5", "Player-1-xyz", 12 }) do
+				wow.guid = bad
+				assert.is_nil(ns.CharKey())
+			end
+			wow.guid = nil
+			assert.is_nil(ns.CharKey())
+			wow.guid = wow.secret("Player-6946-0698079D")
+			assert.is_nil(ns.CharKey())
+			_G.UnitGUID = nil
+			assert.is_nil(ns.CharKey())
+		end)
+	end)
+
+	describe("AdoptLegacy", function()
+		local GUID = "Player-6946-0698079D"
+
+		local function db(extra)
+			local saved = ns.DB.Init(nil)
+			for k, v in pairs(extra) do
+				saved[k] = v
+			end
+			return saved
+		end
+
+		it("copies the exact Name-Realm key to the GUID key and keeps the old key", function()
+			local saved = db({
+				visited = { ["Kaelys-Ragnaros"] = { ["z:1"] = true } },
+				records = { ["Kaelys-Ragnaros"] = { gold = 10 } },
+			})
+			assert.is_true(ns.DB.AdoptLegacy(saved))
+			assert.same({ ["z:1"] = true }, saved.visited[GUID])
+			assert.same({ gold = 10 }, saved.records[GUID])
+			assert.same({ gold = 10 }, saved.records["Kaelys-Ragnaros"])
+			assert.not_equal(saved.records["Kaelys-Ragnaros"], saved.records[GUID])
+		end)
+
+		it("does not overwrite an existing GUID table", function()
+			local saved = db({ records = { ["Kaelys-Ragnaros"] = { gold = 10 }, [GUID] = { gold = 1 } } })
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			assert.same({ gold = 1 }, saved.records[GUID])
+		end)
+
+		it("never adopts a Name- key with an empty realm", function()
+			_G.GetRealmName = function()
+				return ""
+			end
+			local saved =
+				db({ visited = { ["Kaelys-"] = { ["z:1"] = true } }, records = { ["Kaelys-"] = { gold = 10 } } })
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			assert.is_nil(saved.visited[GUID])
+			assert.is_nil(saved.records[GUID])
+			assert.is_table(saved.records["Kaelys-"])
+		end)
+
+		it("does not adopt a Name- key when the realm is full", function()
+			local saved = db({ records = { ["Kaelys-"] = { gold = 10 } } })
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			assert.is_nil(saved.records[GUID])
+		end)
+
+		it("does nothing without a valid GUID, a name or a DB, or with a newer schema", function()
+			local saved = db({ records = { ["Kaelys-Ragnaros"] = { gold = 10 } } })
+			wow.guid = nil
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			wow.guid = "Player-6946-0698079D"
+			assert.is_false(ns.DB.AdoptLegacy(nil))
+			saved.schema = 99
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			saved.schema = 1
+			local name = _G.UnitName
+			_G.UnitName = function()
+				return ""
+			end
+			assert.is_false(ns.DB.AdoptLegacy(saved))
+			_G.UnitName = name
+			assert.is_nil(saved.records[GUID])
+		end)
+	end)
+end)

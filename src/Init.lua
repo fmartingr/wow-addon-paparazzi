@@ -44,6 +44,17 @@ function ns.Safe(v)
 	return v
 end
 
+local GUID_PATTERN = "^Player%-%d+%-%x+$"
+
+-- The Forever client returns "" for the realm name and a first name only from UnitName, so the player GUID is the key.
+function ns.CharKey()
+	local guid = UnitGUID and ns.Safe(UnitGUID("player"))
+	if type(guid) ~= "string" or not guid:match(GUID_PATTERN) then
+		return nil
+	end
+	return guid
+end
+
 function ns.Print(msg)
 	DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Paparazzi|r: " .. msg)
 end

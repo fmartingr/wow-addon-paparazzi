@@ -88,6 +88,36 @@ function DB.Init(saved)
 	return db
 end
 
+-- Releases up to 0.3.2 keyed a character as "Name-Realm". Only that exact key is adopted: characters of one realm can
+-- share a first name, so a key with an empty realm ("Name-") can hold the data of more than one character.
+-- The old key stays in place and the GUID table is never overwritten.
+function DB.AdoptLegacy(db)
+	local guid = ns.CharKey()
+	local name = UnitName and ns.Safe(UnitName("player"))
+	local realm = GetRealmName and ns.Safe(GetRealmName())
+	if
+		not guid
+		or type(db) ~= "table"
+		or db.schema > DB.defaults.schema
+		or type(name) ~= "string"
+		or name == ""
+		or type(realm) ~= "string"
+		or realm == ""
+	then
+		return false
+	end
+	local old = name .. "-" .. realm
+	local adopted = false
+	for _, field in ipairs({ "visited", "records" }) do
+		local tbl = db[field]
+		if type(tbl) == "table" and type(tbl[old]) == "table" and tbl[guid] == nil then
+			tbl[guid] = copy(tbl[old])
+			adopted = true
+		end
+	end
+	return adopted
+end
+
 function DB.Trim(db)
 	local captures = db.captures
 	while #captures > db.settings.retention do
